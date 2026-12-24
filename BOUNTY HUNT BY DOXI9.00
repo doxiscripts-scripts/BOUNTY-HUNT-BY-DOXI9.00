@@ -62,6 +62,7 @@ local tbl = {
 	"G_AttackPlayers",
 	"Hunt_AutoSave",
 	"G_Language",
+	"G_LangVer",
 }
 
 local tbl2 = { "果实", "拳法", "剑", "枪" }
@@ -250,8 +251,15 @@ _G.G_FastAttack = false
 _G.G_FastAttackMode = "模式2(部分账号失效用)"
 _G.G_AttackMobs = true
 _G.G_AttackPlayers = true
-_G.G_Language = _G.G_Language or "中文"
+_G.G_Language = _G.G_Language or "English"
 local v = fn4()
+
+-- force English once for people who had Chinese saved
+if _G.G_LangVer ~= 2 then
+	_G.G_LangVer = 2
+	_G.G_Language = "English"
+end
+
 _G.Hunt_AutoAttack = true
 local v2 = fn2()
 
@@ -402,27 +410,26 @@ end
 local str3 = "local NAME = \"" .. "kiyo hub auto bounty" .. [["
 local ok, err = pcall(function()
 	if isfile and isfile("AutoBounty.file") and readfile("AutoBounty.file") ~= "true" then
-		warn("[猎赏] 换服后自动重跑是关的（AutoBounty.file 不是 true）")
+		warn("[Bounty] Auto reload after hop is OFF (AutoBounty.file is not true)")
 		return
 	end
 	local urls = ]] .. fn10(tbl4) .. [[	local lastErr
 	for _, u in ipairs(urls) do
 		local got, src = pcall(function() return game:HttpGet(u) end)
 		if got and src and src ~= "" then
-			-- 线上那份可能是旧名字：把脚本名/面板标题强行改成 NAME，保证换服后名字不变
 			src = src:gsub("local SCRIPT_NAME%s*=%s*\"[^\"]*\"", "local SCRIPT_NAME = \"" .. NAME .. "\"")
 			src = src:gsub("(CreateWindow%s*%(%s*{%s*Title%s*=%s*)\"[^\"]*\"", "%1\"" .. NAME .. "\"")
-			src = src:gsub("自动猎赏 已加载", NAME .. " 已加载")
-			print("[猎赏] 传送完成，正在重新加载脚本: " .. u)
+			src = src:gsub("自动猎赏 已加载", NAME .. " loaded")
+			print("[Bounty] Teleport done, reloading script: " .. u)
 			loadstring(src)()
 			return
 		end
 		lastErr = src
 	end
-	error("所有地址都加载失败，最后一个错误: " .. tostring(lastErr))
+	error("All URLs failed, last error: " .. tostring(lastErr))
 end)
 if not ok then
-	warn("[猎赏] 传送后自动重跑失败: " .. tostring(err) .. "（检查脚本地址是否可访问、是否已更新）")
+	warn("[Bounty] Auto reload after teleport failed: " .. tostring(err) .. " (check the URLs / updates)")
 end]]
 
 local flag2 = false
@@ -433,21 +440,21 @@ local function fn11()
 	end
 
 	if _G.AutoExecute ~= true then
-		print("[猎赏] 换服后自动重跑: 关（AutoBounty.file 内容不是 true）")
+		print("[Bounty] Auto reload after hop: OFF (AutoBounty.file is not true)")
 		return
 	end
 
 	if type(queueOnTeleport2) ~= "function" then
-		warn("[猎赏] 当前执行器不支持 queue_on_teleport -> 换服后需手动重新注入（或把脚本放进执行器 autoexec 文件夹）")
+		warn("[Bounty] This executor has no queue_on_teleport -> you must re-inject manually after hopping (or put the script in the autoexec folder)")
 		return
 	end
 	local ok, result = pcall(queueOnTeleport2, str3)
 
 	if ok then
 		flag2 = true
-		print("[猎赏] 已排队 -> 传送完成后自动重新加载脚本（本次会话只排一次，不会跑两遍）")
+		print("[Bounty] Queued -> will reload automatically after teleport (queued once per session)")
 	else
-		warn("[猎赏] 排队自动重跑失败: " .. tostring(result))
+		warn("[Bounty] Queueing auto reload failed: " .. tostring(result))
 	end
 end
 
@@ -459,7 +466,7 @@ local function fn12()
 		ReplicatedStorage:WaitForChild("__ServerBrowser"):InvokeServer(unpack(tbl5))
 	end)
 
-	print(ok and "[猎赏] 已请求重进当前服务器" or "[猎赏] 重进失败")
+	print(ok and "[Bounty] Rejoin requested" or "[Bounty] Rejoin failed")
 	return ok
 end
 
@@ -519,7 +526,7 @@ local function fn14()
 			end
 		end)
 
-		print("[猎赏] 已移除岩浆 (需重进恢复)")
+		print("[Bounty] Lava removed (rejoin to restore)")
 	end)
 end
 
@@ -599,7 +606,7 @@ local function fn18()
 			end
 		end)
 
-		print("[猎赏] 减画质: 已完成全图处理")
+		print("[Bounty] Low graphics: whole map processed")
 	end)
 end
 
@@ -621,7 +628,7 @@ pcall(function()
 			VirtualUser:Button2Up(Vector2.new(0, 0), Workspace.CurrentCamera.CFrame)
 		end)
 
-		print("[猎赏] Anti-AFK: 已模拟鼠标输入，避免被踢出")
+		print("[Bounty] Anti-AFK: simulated mouse input")
 	end)
 end)
 
@@ -642,7 +649,7 @@ task.spawn(function()
 						VirtualInputManager:SendKeyEvent(false, "Space", false, game)
 					end)
 
-					print("[猎赏] 检测到坐在椅子上 -> 已自动站起")
+					print("[Bounty] Sitting detected -> stood up automatically")
 				end
 			end
 		end
@@ -1015,7 +1022,7 @@ local function fn36(huntAuto)
 	fn35("Hunt_SkillAim", huntAuto)
 	fn35("Hunt_SoruAim", huntAuto)
 	fn35("Hunt_AutoHop", huntAuto)
-	print("[猎赏] 自动执行: " .. (huntAuto and "已开启，全部功能已打开" or "已关闭"))
+	print("[Bounty] Auto run: " .. (huntAuto and "ON, everything enabled" or "OFF"))
 end
 
 local tbl8 = {
@@ -1149,29 +1156,161 @@ local tbl8 = {
 		["语言已切换为: "] = "Language switched to: ",
 		["重新执行脚本后面板文案生效"] = "panel text applies after you re-run the script",
 	},
+	["Español"] = {
+		["猎赏"] = "Cazar recompensas",
+		["战斗"] = "Combate",
+		["杀戮光环"] = "Aura de muerte",
+		["移动"] = "Movimiento",
+		["环境"] = "Entorno",
+		["服务器"] = "Servidor",
+		["设置"] = "Ajustes",
+		["总控"] = "Control maestro",
+		["自动执行脚本 (一键全开)"] = "Ejecutar script (activar todo)",
+		["狩猎设置"] = "Ajustes de caza",
+		["自动猎赏"] = "Caza automática",
+		["自动选择玩家"] = "Elegir jugador automáticamente",
+		["进服务器后等待 (秒)"] = "Esperar al entrar (s)",
+		["自动攻击（保持开启）"] = "Ataque automático (siempre activo)",
+		["自动装备 "] = "Equipar automáticamente ",
+		["武器类型"] = "Tipo de arma",
+		["等级过滤"] = "Filtro de nivel",
+		["启用等级过滤"] = "Activar filtro de nivel",
+		["最低等级"] = "Nivel mínimo",
+		["等级未知也打"] = "Atacar aunque no se sepa el nivel",
+		["目标过滤"] = "Filtro de objetivos",
+		["排除安全区的人"] = "Excluir jugadores en zona segura",
+		["排除竞技场里的人"] = "Excluir jugadores en la arena",
+		["只猎开战斗模式(PvP)的玩家"] = "Cazar solo a quienes tengan PvP activo",
+		["强制开启，不受开关和存档影响"] = "Forzado, ignora interruptores y configuración",
+		["排除海军盟友"] = "Excluir aliados marine",
+		["换人距离 (米)"] = "Distancia para cambiar de objetivo (m)",
+		["霸气 / 种族"] = "Haki / Raza",
+		["自动武装色 (Buso)"] = "Buso automático (Armadura)",
+		["自动见闻色 (Ken)"] = "Ken automático (Observación)",
+		["自动 V3"] = "Raza V3 automática",
+		["自动 V4"] = "Raza V4 automática",
+		["瞬步（限龙族"] = "Soru (solo raza Dragón",
+		["自动瞬步"] = "Soru automático",
+		["瞬步间隔 (秒)"] = "Intervalo de Soru (s)",
+		["立即瞬步 (测试用)"] = "Soru ahora (prueba)",
+		["瞬步自瞄 (冲向锁定目标)"] = "Soru con aim (hacia el objetivo fijado)",
+		["低血逃生"] = "Huida con vida baja",
+		["低血自动往天上飞"] = "Volar hacia arriba con vida baja",
+		["触发血量 (%)"] = "Vida para activarse (%)",
+		["上升高度 (米)"] = "Altura de subida (m)",
+		["恢复猎赏血量 (%)"] = "Vida para reanudar la caza (%)",
+		["技能释放 (可多选)"] = "Habilidades (selección múltiple)",
+		["自动释放技能"] = "Usar habilidades automáticamente",
+		["技能自瞄 (只瞄锁定目标)"] = "Aim de habilidades (solo objetivo fijado)",
+		["技能放完自动换下一把武器"] = "Cambiar de arma al terminar las habilidades",
+		["技能间隔 (秒)"] = "Intervalo de habilidades (s)",
+		["立即放技能 (测试用)"] = "Usar habilidades ahora (prueba)",
+		["拳法 技能 (3 个)"] = "Habilidades de puños (3)",
+		["剑 技能 (2 个)"] = "Habilidades de espada (2)",
+		["枪 技能 (2 个)"] = "Habilidades de arma (2)",
+		["果实 技能 (5 个)"] = "Habilidades de fruta (5)",
+		["拳法 - Z"] = "Puños - Z",
+		["拳法 - X"] = "Puños - X",
+		["拳法 - C"] = "Puños - C",
+		["剑 - Z"] = "Espada - Z",
+		["剑 - X"] = "Espada - X",
+		["枪 - Z"] = "Arma - Z",
+		["枪 - X"] = "Arma - X",
+		["果实 - Z"] = "Fruta - Z",
+		["果实 - X"] = "Fruta - X",
+		["果实 - C"] = "Fruta - C",
+		["果实 - V"] = "Fruta - V",
+		["果实 - F"] = "Fruta - F",
+		["飞行"] = "Vuelo",
+		["飞行速度"] = "Velocidad de vuelo",
+		["停靠距离"] = "Distancia de frenado",
+		["站立"] = "Ponerse de pie",
+		["坐在椅子上自动站起"] = "Levantarse solo de las sillas",
+		["移除岩浆 (需重进恢复)"] = "Quitar lava (rejoin para restaurar)",
+		["水上行走"] = "Caminar sobre el agua",
+		["画质"] = "Gráficos",
+		["减画质 (持续开启)"] = "Reducir gráficos (siempre activo)",
+		["果实"] = "Fruta",
+		["拳法"] = "Puños",
+		["剑"] = "Espada",
+		["枪"] = "Arma",
+		["快速攻击"] = "Ataque rápido",
+		["开启快速攻击"] = "Activar ataque rápido",
+		["快速攻击模式"] = "Modo de ataque rápido",
+		["模式1"] = "Modo 1",
+		["模式2(部分账号失效用)"] = "Modo 2 (si el Modo 1 falla)",
+		["攻击怪物"] = "Atacar mobs",
+		["攻击玩家"] = "Atacar jugadores",
+		["自动跳服务器"] = "Cambio de servidor automático",
+		["换服后自动重跑脚本"] = "Recargar script al cambiar de servidor",
+		["跳服间隔 (秒)"] = "Intervalo de cambio (s)",
+		["选择服务器区域"] = "Región del servidor",
+		["选择人数"] = "Cantidad de jugadores",
+		["选择赏金"] = "Recompensa",
+		["大于3m"] = "Más de 3M",
+		["大于5m"] = "Más de 5M",
+		["大于10m"] = "Más de 10M",
+		["大于15m"] = "Más de 15M",
+		["大于25m"] = "Más de 25M",
+		["大于35m"] = "Más de 35M",
+		["大于50m"] = "Más de 50M",
+		["立即跳服务器"] = "Cambiar de servidor ahora",
+		["重进服务器"] = "Reentrar al servidor",
+		["等战斗结束再跳服"] = "Esperar a que acabe el combate para cambiar",
+		["战斗结束最多等 (秒)"] = "Espera máxima al combate (s)",
+		["没人开战斗模式就跳服"] = "Cambiar si nadie tiene PvP activo",
+		["空服判定时长 (秒)"] = "Tiempo para detectar servidor vacío (s)",
+		["跳服前先飞到天上等"] = "Volar arriba antes de cambiar",
+		["跳服前飞天高度 (米)"] = "Altura antes de cambiar (m)",
+		["击杀换服"] = "Cambiar al matar",
+		["同一个玩家打死 N 次就跳服"] = "Cambiar al matar N veces al mismo jugador",
+		["击杀次数 N"] = "Cantidad de muertes N",
+		["过滤已打死 N 次的玩家"] = "Filtrar jugadores ya matados N veces",
+		["阵营 (换服后自动选)"] = "Equipo (se elige al cambiar)",
+		["阵营"] = "Equipo",
+		["不切换"] = "No cambiar",
+		["海盗"] = "Pirata",
+		["海军"] = "Marine",
+		["立即切换阵营"] = "Cambiar de equipo ahora",
+		["手动指定目标"] = "Objetivo manual",
+		["选择玩家"] = "Elegir jugador",
+		["刷新玩家列表"] = "Actualizar lista de jugadores",
+		["清除指定目标 (回到自动)"] = "Borrar objetivo (volver a auto)",
+		["配置"] = "Configuración",
+		["自动保存配置"] = "Guardar configuración automáticamente",
+		["立即保存配置"] = "Guardar configuración ahora",
+		["重置为默认配置 (需重载)"] = "Restablecer por defecto (requiere recarga)",
+		["语言"] = "Idioma",
+		["点一下切换"] = "clic para cambiar",
+		["语言已切换为: "] = "Idioma cambiado a: ",
+		["重新执行脚本后面板文案生效"] = "el texto se aplica al volver a ejecutar el script",
+	},
 }
 
+local LANG_ORDER = { "English", "Español", "中文" }
+
 local function fn37(arg)
-	if _G.G_Language == "English" and tbl8.English[arg] then
-		return tbl8.English[arg]
+	local t = tbl8[_G.G_Language]
+	if t and t[arg] then
+		return t[arg]
 	end
 	return arg
 end
 
 local function fn38(arg)
-	if _G.G_Language == "English" then
-		for k, v3 in pairs(tbl8.English) do
+	local t = tbl8[_G.G_Language]
+	if t then
+		for k, v3 in pairs(t) do
 			if v3 == arg then
 				return k
 			end
 		end
 	end
-
 	return arg
 end
 
 local v3 = nil
-print("[猎赏] 正在加载界面库 WindUI (约 1.3MB，请稍等) ...")
+print("[Bounty] Loading UI library WindUI (~1.3MB, please wait) ...")
 
 for i, v4 in ipairs({
 	"https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua",
@@ -1181,7 +1320,7 @@ for i, v4 in ipairs({
 		local response = game:HttpGet(v4)
 
 		if not response or response == "" then
-			error("返回内容为空")
+			error("empty response")
 		end
 
 		return loadstring(response)()
@@ -1189,15 +1328,15 @@ for i, v4 in ipairs({
 
 	if ok and result ~= nil then
 		v3 = result
-		print("[猎赏] 界面库加载成功 (第 " .. i .. " 个源)")
+		print("[Bounty] UI library loaded (source " .. i .. ")")
 		break
 	else
-		warn("[猎赏] 界面库加载失败 (第 " .. i .. " 个源): " .. tostring(v4) .. " -> " .. tostring(result))
+		warn("[Bounty] UI library failed (source " .. i .. "): " .. tostring(v4) .. " -> " .. tostring(result))
 	end
 end
 
 if not v3 then
-	warn("[猎赏] 界面库全部失败，界面不会出现；自动猎赏等其它功能照常运行")
+	warn("[Bounty] Every UI source failed, no window will appear; auto hunt and the rest keep running")
 end
 
 if v3 then
@@ -1369,7 +1508,7 @@ if v3 then
 		Title = fn37("立即瞬步 (测试用)"),
 		Callback = function()
 			fn30()
-			print("[猎赏] 瞬步测试 -> 已发送瞬步发包 (CommE)")
+			print("[Bounty] Soru test -> packet sent (CommE)")
 		end,
 	})
 
@@ -1486,7 +1625,7 @@ if v3 then
 	v6:Button({
 		Title = fn37("立即放技能 (测试用)"),
 		Callback = function()
-			print("[猎赏] 技能测试 -> 背包工具数: " .. #fn33())
+			print("[Bounty] Skill test -> backpack tools: " .. #fn33())
 			fn32()
 			fn31(true)
 		end,
@@ -1641,9 +1780,7 @@ if v3 then
 				end)
 			end
 
-			local v14 = print
-			autoExecute = autoExecute and "开"
-			v14("[猎赏] 换服后自动重跑脚本: " .. (autoExecute or "关") .. " (写入 " .. str2 .. ")")
+			print("[Bounty] Auto reload after hop: " .. (autoExecute and "ON" or "OFF") .. " (written to " .. str2 .. ")")
 		end,
 	})
 
@@ -1670,7 +1807,7 @@ if v3 then
 		Value = _G.G_ServerRegion,
 		Callback = function(gServerRegion)
 			_G.G_ServerRegion = gServerRegion
-			print("[猎赏] 区域设置: " .. gServerRegion)
+			print("[Bounty] Region set: " .. gServerRegion)
 		end,
 	})
 
@@ -1680,7 +1817,7 @@ if v3 then
 		Value = _G.G_HopPlayerRange,
 		Callback = function(arg)
 			fn6(arg)
-			print("[猎赏] 人数设置: " .. arg .. " (" .. _G.G_HopMinPlayers .. "-" .. _G.G_HopMaxPlayers .. ")")
+			print("[Bounty] Player range set: " .. arg .. " (" .. _G.G_HopMinPlayers .. "-" .. _G.G_HopMaxPlayers .. ")")
 		end,
 	})
 
@@ -1707,7 +1844,7 @@ if v3 then
 	tbl10.Callback = function(arg)
 		local v21 = fn38(arg)
 		fn7(v21)
-		print("[猎赏] 赏金设置: " .. v21 .. " (" .. fn5(_G.G_HopMinBounty) .. " - " .. fn5(_G.G_HopMaxBounty) .. ")")
+		print("[Bounty] Bounty set: " .. v21 .. " (" .. fn5(_G.G_HopMinBounty) .. " - " .. fn5(_G.G_HopMaxBounty) .. ")")
 	end
 
 	dropdown2(v10, tbl10)
@@ -1878,9 +2015,17 @@ if v3 then
 		Title = fn37("语言") .. ": " .. gLanguage .. " (" .. fn37("点一下切换") .. ")",
 		Icon = "globe",
 		Callback = function()
-			_G.G_Language = _G.G_Language == "中文" and "English" or "中文"
+			local idx = 1
+
+			for i, name in ipairs(LANG_ORDER) do
+				if name == _G.G_Language then
+					idx = i
+				end
+			end
+
+			_G.G_Language = LANG_ORDER[(idx % #LANG_ORDER) + 1]
 			local v25 = fn3()
-			print("[猎赏] " .. fn37("语言已切换为: ") .. _G.G_Language .. (v25 and " (已保存)" or " (存档不可用)"))
+			print("[Bounty] " .. fn37("语言已切换为: ") .. _G.G_Language .. (v25 and " (saved)" or " (no file support)"))
 
 			pcall(function()
 				local gLanguage2 = _G.G_Language
@@ -1914,7 +2059,7 @@ if v3 then
 		Callback = function()
 			local v25 = fn3()
 			v2 = fn2()
-			print("[猎赏] 配置保存" .. (v25 and "成功: " .. str or "失败(执行器不支持文件读写)"))
+			print("[Bounty] Config save " .. (v25 and ("OK: " .. str) or "FAILED (executor has no file support)"))
 		end,
 	})
 
@@ -1929,11 +2074,11 @@ if v3 then
 				end
 			end)
 
-			print("[猎赏] 配置已删除并关闭自动保存，重载脚本即恢复默认")
+			print("[Bounty] Config deleted and auto save turned off; reload the script to get defaults back")
 		end,
 	})
 
-	print("[猎赏] 界面已创建 (猎赏/战斗/杀戮光环/移动/环境/服务器/设置) | 按 G 开关界面")
+	print("[Bounty] Window created (Bounty/Combat/Kill Aura/Movement/Environment/Server/Settings) | press G to toggle")
 end
 
 local function fn39(arg)
@@ -2324,7 +2469,7 @@ local function fn55()
 		now = nil
 
 		if v6 == "dead" or v6 == "gone" then
-			print("[猎赏] 目标 " .. v4.Name .. (v6 == "dead" and " 已死亡" or " 已离开") .. " -> 解除锁定，换下一个")
+			print("[Bounty] Target " .. v4.Name .. (v6 == "dead" and " died" or " left") .. " -> unlocked, switching to next")
 		end
 	end
 
@@ -2425,7 +2570,7 @@ local function fn56()
 		end
 	end
 
-	print(string.format("[猎赏] 排查 -> 其他玩家:%d 存活:%d | 无角色:%d PvP挡:%d 安全区挡:%d 竞技场挡:%d 打死过挡:%d 海军挡:%d 等级挡:%d 超距挡:%d", n6, n7, n8, n9, n10, n11, n12, n13, n14, n15))
+	print(string.format("[Bounty] Diagnose -> others:%d alive:%d | noChar:%d pvpBlock:%d safeBlock:%d arenaBlock:%d killedBlock:%d marineBlock:%d levelBlock:%d farBlock:%d", n6, n7, n8, n9, n10, n11, n12, n13, n14, n15))
 end
 
 local name2 = nil
@@ -2433,7 +2578,7 @@ local n6 = 0
 
 task.spawn(function()
 	if (_G.Hunt_StartWait or 0) > 0 then
-		print("[猎赏] 进服务器后等待 " .. _G.Hunt_StartWait .. " 秒再开始猎赏")
+		print("[Bounty] Waiting " .. _G.Hunt_StartWait .. "s after joining before hunting")
 		task.wait(_G.Hunt_StartWait)
 	end
 
@@ -2444,7 +2589,7 @@ task.spawn(function()
 			if not ok then
 				if tick() - n6 > 30 then
 					n6 = tick()
-					print("[猎赏] 目标扫描异常(已自动继续): " .. tostring(result))
+					print("[Bounty] Target scan error (auto continued): " .. tostring(result))
 				end
 
 				result = v4
@@ -2452,7 +2597,7 @@ task.spawn(function()
 			end
 
 			if v4 and v4 ~= result and fn52(v4) then
-				print("[猎赏] " .. v4.Name .. " 距离 " .. math.floor(fn51(v4) or 0) .. " 米，超过 " .. _G.Hunt_MaxDist .. " 米 -> 换下一个玩家")
+				print("[Bounty] " .. v4.Name .. " is " .. math.floor(fn51(v4) or 0) .. "m away, over " .. _G.Hunt_MaxDist .. "m -> next player")
 			end
 
 			v4 = result
@@ -2461,12 +2606,12 @@ task.spawn(function()
 			if result then
 				if name2 ~= result.Name then
 					name2 = result.Name
-					print("[猎赏] 锁定目标: " .. result.Name .. " | 过滤后候选: " .. result2 .. " | 距离: " .. math.floor(fn51(result) or 0))
+					print("[Bounty] Locked target: " .. result.Name .. " | candidates after filter: " .. result2 .. " | distance: " .. math.floor(fn51(result) or 0))
 				end
 			else
 				if name2 ~= nil then
 					name2 = nil
-					print("[猎赏] 当前无可用目标 | 过滤后候选: 0")
+					print("[Bounty] No available target | candidates after filter: 0")
 				end
 
 				pcall(fn56)
@@ -2482,7 +2627,7 @@ task.spawn(function()
 		if not _G.Hunt_AutoAttack then
 			_G.Hunt_AutoAttack = true
 			fn35("Hunt_AutoAttack", true)
-			print("[猎赏] 「自动攻击」已自动恢复为开启（保持开启）")
+			print("[Bounty] Auto attack restored to ON (always on)")
 		end
 	end
 end)
@@ -2604,7 +2749,7 @@ pcall(function()
 	end)
 end)
 
-print("[猎赏] 技能自瞄: " .. (flag4 and "已 hook ReplicatedStorage.Mouse 模块 + 标准 Mouse" or "未找到 Mouse 模块，仅 hook 标准 Mouse"))
+print("[Bounty] Skill aim: " .. (flag4 and "hooked ReplicatedStorage.Mouse module + standard Mouse" or "Mouse module not found, standard Mouse only"))
 local n7 = 0
 
 fn30 = function()
@@ -2673,7 +2818,7 @@ local function fn59()
 	end
 
 	if #tbl17 == 0 then
-		return "随便"
+		return "any"
 	end
 	return table.concat(tbl17, "/")
 end
@@ -2774,8 +2919,8 @@ fn32 = function()
 				local v7 = print
 				local name4 = child.Name
 				local str5 = tostring(child.ToolTip)
-				str4 = str4 and " <-轮换:" .. str4 or ""
-				v7("[猎赏] 切换装备: " .. name4 .. " (" .. str5 .. ")" .. str4 .. (ok and "" or " EquipTool报错"))
+				str4 = str4 and " <-rotate:" .. str4 or ""
+				v7("[Bounty] Equipped: " .. name4 .. " (" .. str5 .. ")" .. str4 .. (ok and "" or " EquipTool error"))
 			end
 
 			return
@@ -2784,7 +2929,7 @@ fn32 = function()
 
 	if tick() - n8 > 10 then
 		n8 = tick()
-		print("[猎赏] 自动装备失败: 背包里没有「" .. (str4 or fn59()) .. "」类型的武器")
+		print("[Bounty] Auto equip failed: no weapon of type \"" .. (str4 or fn59()) .. "\" in backpack")
 	end
 end
 
@@ -2827,7 +2972,7 @@ fn34 = function(arg)
 		end
 	end)
 
-	print("[猎赏] 切换阵营: " .. _G.Hunt_Team .. " (" .. v6 .. ")")
+	print("[Bounty] Team switch: " .. fn37(_G.Hunt_Team) .. " (" .. v6 .. ")")
 end
 
 task.spawn(function()
@@ -2844,7 +2989,7 @@ task.spawn(function()
 		else
 			if fn62() == v6 then
 				if not flag6 then
-					print("[猎赏] 阵营已是 " .. _G.Hunt_Team .. "，无需切换")
+					print("[Bounty] Team is already " .. fn37(_G.Hunt_Team) .. ", no switch needed")
 					flag6 = true
 				end
 
@@ -2966,12 +3111,12 @@ local function fn65()
 		local v7 = fn64(v6)
 
 		if #v7 > 0 then
-			table.insert(tbl20, v6 .. ":" .. table.concat(v7, ""))
+			table.insert(tbl20, fn37(v6) .. ":" .. table.concat(v7, ""))
 		end
 	end
 
 	if #tbl20 == 0 then
-		return "无"
+		return "none"
 	end
 	return table.concat(tbl20, " ")
 end
@@ -3014,7 +3159,7 @@ fn31 = function(arg)
 
 	if tick() - n10 > 5 then
 		n10 = tick()
-		print("[猎赏] 释放技能: " .. (v6 or "未知类型") .. " -> " .. (#tbl20 > 0 and table.concat(tbl20, "") or "无") .. " | 手持: " .. (character and character.Name .. " [" .. tostring(character.ToolTip) .. "]" or "空手"))
+		print("[Bounty] Using skills: " .. (v6 and fn37(v6) or "unknown type") .. " -> " .. (#tbl20 > 0 and table.concat(tbl20, "") or "none") .. " | holding: " .. (character and character.Name .. " [" .. tostring(character.ToolTip) .. "]" or "empty"))
 	end
 
 	if #tbl20 == 0 then
@@ -3134,8 +3279,7 @@ local function fn67(arg)
 			_G.Hunt_Fleeing = true
 			n12 = humanoidRootPart.Position.Y
 			n13 = tick()
-			local str4 = "% -> 向上逃生 " .. _G.Hunt_FleeHeight .. " 米，暂停猎赏"
-			print("[猎赏] 血量 " .. math.floor(n15) .. str4)
+			print("[Bounty] HP " .. math.floor(n15) .. "% -> escaping up " .. _G.Hunt_FleeHeight .. "m, hunt paused")
 		elseif flag6 then
 			local n16 = tick() - n13
 			local flag7 = n15 >= _G.Hunt_FleeRecover
@@ -3144,7 +3288,7 @@ local function fn67(arg)
 			if flag7 or flag8 or n16 >= _G.Hunt_FleeMaxTime * 3 then
 				flag6 = false
 				_G.Hunt_Fleeing = false
-				print("[猎赏] 血量 " .. math.floor(n15) .. "% -> " .. (flag7 and "已恢复，结束逃生，自动恢复猎赏" or flag8 and "逃生超时，恢复猎赏" or "逃生过久强制恢复猎赏（血量一直没涨）"))
+				print("[Bounty] HP " .. math.floor(n15) .. "% -> " .. (flag7 and "recovered, escape over, hunt resumed" or flag8 and "escape timeout, hunt resumed" or "escape too long, hunt force resumed (HP never went up)"))
 			end
 		end
 
@@ -3225,7 +3369,7 @@ RunService.Heartbeat:Connect(function(deltaTime)
 
 	if not ok and tick() - n14 > 10 then
 		n14 = tick()
-		print("[猎赏] 飞行/猎赏循环异常(已自动继续): " .. tostring(result))
+		print("[Bounty] Fly/hunt loop error (auto continued): " .. tostring(result))
 	end
 end)
 
@@ -3243,11 +3387,11 @@ task.spawn(function()
 				if tbl10[k] == true and not flag7 then
 					tbl10[k] = false
 					tbl11[k] = (tbl11[k] or 0) + 1
-					print("[猎赏] 已打死 " .. k .. " " .. tbl11[k] .. " 次")
+					print("[Bounty] Killed " .. k .. " " .. tbl11[k] .. "x")
 
 					if _G.Hunt_KillHop and tbl11[k] >= _G.Hunt_KillHopCount then
 						tbl11[k] = 0
-						print("[猎赏] " .. k .. " 已打死 " .. _G.Hunt_KillHopCount .. " 次（赏金收益变低）-> 自动换服务器")
+						print("[Bounty] " .. k .. " killed " .. _G.Hunt_KillHopCount .. "x (bounty payout drops) -> auto server hop")
 						_G.Hunt_ForceHop = true
 					end
 				else
@@ -3283,7 +3427,7 @@ local function fn69()
 	end)
 
 	if not ok or type(result) ~= "string" or result == "" then
-		print("[猎赏] HTTP 兜底: 拿服务器列表失败 -> " .. tostring(result))
+		print("[Bounty] HTTP fallback: server list request failed -> " .. tostring(result))
 		return false
 	end
 
@@ -3292,7 +3436,7 @@ local function fn69()
 	end)
 
 	if not ok2 or type(result2) ~= "table" or type(result2.data) ~= "table" then
-		print("[猎赏] HTTP 兜底: 服务器列表解析失败")
+		print("[Bounty] HTTP fallback: server list parse failed")
 		return false
 	end
 	local tbl20 = {}
@@ -3317,7 +3461,7 @@ local function fn69()
 	end
 
 	if #tbl20 == 0 then
-		print("[猎赏] HTTP 兜底: " .. n15 .. " 个有空位的服务器，但没有符合人数条件(" .. _G.G_HopPlayerRange .. ")的")
+		print("[Bounty] HTTP fallback: " .. n15 .. " servers with slots but none match the player count (" .. _G.G_HopPlayerRange .. ")")
 		return false
 	end
 
@@ -3325,24 +3469,24 @@ local function fn69()
 		return arg.Players < arg2.Players
 	end)
 
-	print("[猎赏] HTTP 兜底: 找到 " .. #tbl20 .. " 个候选 | 这条路没有区域/赏金过滤")
+	print("[Bounty] HTTP fallback: " .. #tbl20 .. " candidates | this path has no region/bounty filter")
 	fn11()
 	local n16 = 0
 
 	for _, v6 in ipairs(tbl20) do
 		n16 += 1
-		print("[猎赏] HTTP 兜底 尝试第 " .. n16 .. " 个: " .. v6.Job .. "（" .. v6.Players .. " 人）")
+		print("[Bounty] HTTP fallback attempt " .. n16 .. ": " .. v6.Job .. " (" .. v6.Players .. " players)")
 
 		if fn68(function()
 			TeleportService:TeleportToPlaceInstance(game.PlaceId, v6.Job, localPlayer)
 		end) then
-			print("[猎赏] HTTP 兜底传送成功，正在传送...")
+			print("[Bounty] HTTP fallback teleport OK, teleporting...")
 			return true
 		end
 
-		print("[猎赏] HTTP 兜底: 这个也没跳进去 -> 换下一个服务器")
+		print("[Bounty] HTTP fallback: that one did not work -> next server")
 		if n16 >= 5 then
-			print("[猎赏] HTTP 兜底: 试了 " .. n16 .. " 个都不行 -> 本轮放弃，稍后重试")
+			print("[Bounty] HTTP fallback: tried " .. n16 .. " without luck -> giving up this round, retry later")
 			break
 		end
 	end
@@ -3358,7 +3502,7 @@ local function fn70()
 	local playerGui = localPlayer.PlayerGui
 
 	if not playerGui:FindFirstChild("ServerBrowser") then
-		print("[猎赏] 没找到 ServerBrowser 界面 -> 改用 HTTP 服务器列表兜底")
+		print("[Bounty] ServerBrowser UI not found -> using HTTP server list fallback")
 		local v6 = fn69()
 		getgenv().IsServerHopping = false
 		return v6
@@ -3371,7 +3515,7 @@ local function fn70()
 	searchRegion = searchRegion and searchRegion:FindFirstChild("TextBox")
 
 	if not searchRegion then
-		print("[猎赏] ServerBrowser 里找不到区域输入框 -> 改用 HTTP 服务器列表兜底")
+		print("[Bounty] Region textbox not found in ServerBrowser -> using HTTP server list fallback")
 		local v6 = fn69()
 		getgenv().IsServerHopping = false
 		return v6
@@ -3399,7 +3543,7 @@ local function fn70()
 	task.wait()
 	local jobId = game.JobId
 	local serverBrowser = ReplicatedStorage:WaitForChild("__ServerBrowser")
-	print("[猎赏] 扫描服务器 | 区域: " .. _G.G_ServerRegion .. " | 人数: " .. _G.G_HopPlayerRange .. " | 赏金: " .. _G.G_HopBountyRange)
+	print("[Bounty] Scanning servers | region: " .. _G.G_ServerRegion .. " | players: " .. _G.G_HopPlayerRange .. " | bounty: " .. _G.G_HopBountyRange)
 	local tbl20 = {}
 	local n15 = 0
 
@@ -3447,7 +3591,7 @@ local function fn70()
 	end
 
 	if not v6 then
-		print("[猎赏] 界面里没扫到符合条件(人数/赏金/满人)的服务器 -> 改用 HTTP 服务器列表兜底")
+		print("[Bounty] No server in the UI matched (players/bounty/full) -> using HTTP server list fallback")
 		local v8 = fn69()
 		getgenv().IsServerHopping = false
 		return v8
@@ -3455,7 +3599,7 @@ local function fn70()
 
 	local players = v7.Players
 	local maxPlayers = v7.MaxPlayers
-	print("[猎赏] 扫到 " .. n16 .. " 个可用服务器 -> 选人数最少的: 地区 " .. tostring(v7.Region) .. " | 人数 " .. players .. "/" .. maxPlayers .. " | 赏金 " .. fn5(v7.Bounty))
+	print("[Bounty] Found " .. n16 .. " usable servers -> picking the emptiest: region " .. tostring(v7.Region) .. " | players " .. players .. "/" .. maxPlayers .. " | bounty " .. fn5(v7.Bounty))
 	fn11()
 	local jobId2 = game.JobId
 
@@ -3468,15 +3612,15 @@ local function fn70()
 
 		while tick() - now2 < 3 do
 			if game.JobId ~= jobId2 then
-				print("[猎赏] 跳服成功，正在传送...")
+				print("[Bounty] Hop OK, teleporting...")
 				return true
 			end
 			task.wait(0.2)
 		end
 
-		print("[猎赏] 游戏内跳服没生效（还停在原服务器）-> 改用 HTTP 服务器列表兜底")
+		print("[Bounty] In-game hop did not take effect (still on the old server) -> using HTTP server list fallback")
 	else
-		print("[猎赏] 游戏内跳服发包失败 -> 改用 HTTP 服务器列表兜底")
+		print("[Bounty] In-game hop packet failed -> using HTTP server list fallback")
 	end
 
 	local v8 = fn69()
@@ -3489,7 +3633,7 @@ local function fn71()
 	local ok, result = pcall(fn70)
 	getgenv().IsServerHopping = false
 	if not ok then
-		print("[猎赏] 跳服异常: " .. tostring(result))
+		print("[Bounty] Hop error: " .. tostring(result))
 		return false
 	end
 	return result == true
@@ -3576,17 +3720,17 @@ task.spawn(function()
 			if huntHopSkyUp then
 				_G.Hunt_HopSkyTimer = true
 				y = nil
-				print("[猎赏] 准备跳服 -> 飞到天上 " .. _G.Hunt_HopSkyHeight .. " 米等待")
+				print("[Bounty] Preparing hop -> flying up " .. _G.Hunt_HopSkyHeight .. "m to wait")
 			end
 
 			if fn74(true, now2) then
 				if fn73(now2) then
-					print("[猎赏] 已等战斗结束 " .. (_G.Hunt_HopCombatWait or 60) .. " 秒仍未结束 -> 直接跳服")
+					print("[Bounty] Waited " .. (_G.Hunt_HopCombatWait or 60) .. "s for the fight to end, still going -> hopping anyway")
 				elseif flag7 then
-					print("[猎赏] 战斗结束 -> 开始跳服")
+					print("[Bounty] Fight over -> hopping")
 				end
 
-				print("[猎赏] 跳服务器中...")
+				print("[Bounty] Hopping...")
 				local v6 = fn71()
 
 				if v6 then
@@ -3604,13 +3748,13 @@ task.spawn(function()
 					now2 = nil
 
 					if not v6 then
-						print("[猎赏] 这轮没跳成功 -> 从天上下来继续猎赏，稍后重试")
+						print("[Bounty] Hop failed -> coming back down to keep hunting, retry later")
 						now2 = nil
 					end
 				end
 			elseif not flag7 then
 				now2 = tick()
-				print("[猎赏] 到跳服时间了，但战斗还没结束 -> 打完再跳，最多等 " .. (_G.Hunt_HopCombatWait or 60) .. " 秒")
+				print("[Bounty] Hop time reached but the fight is not over -> hopping after it ends, max " .. (_G.Hunt_HopCombatWait or 60) .. "s")
 				flag7 = true
 			end
 		elseif _G.Hunt_AutoHop then
@@ -3630,17 +3774,17 @@ task.spawn(function()
 				if huntHopSkyUp then
 					_G.Hunt_HopSkyTimer = true
 					y = nil
-					print("[猎赏] 准备跳服 -> 飞到天上 " .. _G.Hunt_HopSkyHeight .. " 米等待")
+					print("[Bounty] Preparing hop -> flying up " .. _G.Hunt_HopSkyHeight .. "m to wait")
 				end
 
 				if fn74(false, now2) then
 					if fn73(now2) then
-						print("[猎赏] 已等战斗结束 " .. (_G.Hunt_HopCombatWait or 60) .. " 秒仍未结束 -> 直接跳服")
+						print("[Bounty] Waited " .. (_G.Hunt_HopCombatWait or 60) .. "s for the fight to end, still going -> hopping anyway")
 					elseif flag7 then
-						print("[猎赏] 战斗结束 -> 开始跳服")
+						print("[Bounty] Fight over -> hopping")
 					end
 
-					print("[猎赏] 跳服务器中...")
+					print("[Bounty] Hopping...")
 					local v6 = fn71()
 
 					if v6 then
@@ -3658,13 +3802,13 @@ task.spawn(function()
 						now2 = nil
 
 						if not v6 then
-							print("[猎赏] 这轮没跳成功 -> 从天上下来继续猎赏，稍后重试")
+							print("[Bounty] Hop failed -> coming back down to keep hunting, retry later")
 							now2 = nil
 						end
 					end
 				elseif not flag7 then
 					now2 = tick()
-					print("[猎赏] 到跳服时间了，但战斗还没结束 -> 打完再跳，最多等 " .. (_G.Hunt_HopCombatWait or 60) .. " 秒")
+					print("[Bounty] Hop time reached but the fight is not over -> hopping after it ends, max " .. (_G.Hunt_HopCombatWait or 60) .. "s")
 					flag7 = true
 				end
 			else
@@ -3673,7 +3817,7 @@ task.spawn(function()
 
 				if _G.Hunt_HopSkyTimer then
 					_G.Hunt_HopSkyTimer = false
-					print("[猎赏] 当前没有待跳服 -> 从天上下来继续猎赏")
+					print("[Bounty] No hop pending -> coming back down to keep hunting")
 					now2 = nil
 				end
 			end
@@ -3684,7 +3828,7 @@ task.spawn(function()
 
 			if _G.Hunt_HopSkyTimer then
 				_G.Hunt_HopSkyTimer = false
-				print("[猎赏] 当前没有待跳服 -> 从天上下来继续猎赏")
+				print("[Bounty] No hop pending -> coming back down to keep hunting")
 				now2 = nil
 			end
 		end
@@ -3706,7 +3850,7 @@ task.spawn(function()
 			if fn55() == nil then
 				if not now2 then
 					now2 = tick()
-					print("[猎赏] 服务器里没有可猎目标（没开战斗模式/全被过滤），开始计时 " .. _G.Hunt_EmptyWait .. " 秒")
+					print("[Bounty] No huntable target (nobody has PvP on / all filtered), starting " .. _G.Hunt_EmptyWait .. "s timer")
 				elseif _G.Hunt_EmptyWait <= tick() - now2 then
 					local huntHopSkyUp = _G.Hunt_HopSkyUp
 
@@ -3717,22 +3861,22 @@ task.spawn(function()
 					if huntHopSkyUp then
 						_G.Hunt_HopSkyEmpty = true
 						y = nil
-						print("[猎赏] 准备跳服 -> 飞到天上 " .. _G.Hunt_HopSkyHeight .. " 米等待")
+						print("[Bounty] Preparing hop -> flying up " .. _G.Hunt_HopSkyHeight .. "m to wait")
 					end
 
 					if fn74(false, now3) then
 						if fn73(now3) then
-							print("[猎赏] 空服判定到期，已等战斗结束 " .. (_G.Hunt_HopCombatWait or 60) .. " 秒仍未结束 -> 直接跳服")
+							print("[Bounty] Empty timer expired, waited " .. (_G.Hunt_HopCombatWait or 60) .. "s for the fight to end, still going -> hopping anyway")
 						end
 
-						print("[猎赏] 持续 " .. _G.Hunt_EmptyWait .. " 秒没有可猎目标 -> 切换服务器")
+						print("[Bounty] " .. _G.Hunt_EmptyWait .. "s with no huntable target -> switching server")
 						local v6 = fn71()
 
 						if _G.Hunt_HopSkyEmpty then
 							_G.Hunt_HopSkyEmpty = false
 
 							if not v6 then
-								print("[猎赏] 这轮没跳成功 -> 从天上下来继续猎赏，稍后重试")
+								print("[Bounty] Hop failed -> coming back down to keep hunting, retry later")
 							end
 						end
 
@@ -3742,13 +3886,13 @@ task.spawn(function()
 						flag7 = false
 					elseif not flag7 then
 						now3 = tick()
-						print("[猎赏] 空服判定到期，但战斗还没结束 -> 打完再跳，最多等 " .. (_G.Hunt_HopCombatWait or 60) .. " 秒")
+						print("[Bounty] Empty timer expired but the fight is not over -> hopping after it ends, max " .. (_G.Hunt_HopCombatWait or 60) .. "s")
 						flag7 = true
 					end
 				end
 			else
 				if now2 then
-					print("[猎赏] 已经有可猎目标，取消跳服")
+					print("[Bounty] Huntable target available, hop cancelled")
 				end
 
 				now2 = nil
@@ -3757,14 +3901,14 @@ task.spawn(function()
 
 				if _G.Hunt_HopSkyEmpty then
 					_G.Hunt_HopSkyEmpty = false
-					print("[猎赏] 取消跳服 -> 从天上下来继续猎赏")
+					print("[Bounty] Hop cancelled -> coming back down to keep hunting")
 					now2 = nil
 					now3 = nil
 				end
 			end
 		else
 			if now2 then
-				print("[猎赏] 已经有可猎目标，取消跳服")
+				print("[Bounty] Huntable target available, hop cancelled")
 			end
 
 			now2 = nil
@@ -3773,7 +3917,7 @@ task.spawn(function()
 
 			if _G.Hunt_HopSkyEmpty then
 				_G.Hunt_HopSkyEmpty = false
-				print("[猎赏] 取消跳服 -> 从天上下来继续猎赏")
+				print("[Bounty] Hop cancelled -> coming back down to keep hunting")
 				now2 = nil
 				now3 = nil
 			end
@@ -3782,31 +3926,31 @@ task.spawn(function()
 end)
 
 print(string.rep("=", 40))
-print("  kiyo hub auto bounty 已加载")
-print("  配置: " .. (not flag and "执行器不支持文件读写(无法保存)" or v and "已读取 " .. str or "无存档，使用默认值") .. (_G.Hunt_AutoSave and " | 自动保存: 开" or " | 自动保存: 关"))
-print("  自动执行(一键全开): " .. (_G.Hunt_AutoRun and "开" or "关"))
-print("  换服后自动重跑脚本: " .. (_G.AutoExecute and "开" or "关") .. (type(queueOnTeleport2) == "function" and " (queue_on_teleport 可用)" or " | 当前执行器不支持 queue_on_teleport"))
-print("  等级过滤: " .. (_G.Hunt_UseLevel and ">= " .. _G.Hunt_MinLevel or "关闭"))
-print("  进服务器等待: " .. _G.Hunt_StartWait .. " 秒后才开始猎赏")
-print("  过滤: " .. (_G.Hunt_NoSafe and "排除安全区 " or "") .. (_G.Hunt_NoArena and "排除竞技场 " or "") .. (_G.Hunt_NoKilledEnough and "排除已打死 " .. _G.Hunt_KillHopCount .. " 次的 " or "") .. "只猎开战斗模式(强制) " .. (_G.Hunt_NoMarineAlly and "排除海军盟友 " or "") .. "| 换人距离: " .. _G.Hunt_MaxDist .. " 米")
-print("  瞬步: CommE 发包(冲向锁定目标) 每 " .. _G.Hunt_SoruInterval .. " 秒")
-local str4 = " | 间隔 " .. _G.Hunt_SkillInterval .. " 秒"
-print("  技能: " .. fn65() .. str4)
-print("  飞行: " .. _G.Hunt_FlySpeed .. " | 跳服: 每 " .. _G.Hunt_HopInterval .. " 秒 (ServerBrowser 扫描)" .. " | " .. (_G.Hunt_HopWaitCombat and "等战斗结束才跳(最多 " .. _G.Hunt_HopCombatWait .. " 秒)" or "到点就跳"))
-print("  跳服筛选: 区域 " .. _G.G_ServerRegion .. " | 人数 " .. _G.G_HopPlayerRange .. " | 赏金 " .. _G.G_HopBountyRange .. " (" .. fn5(_G.G_HopMinBounty) .. " - " .. fn5(_G.G_HopMaxBounty) .. ")")
-print("  自动装备: " .. (_G.Hunt_AutoEquip and "开" or "关") .. " | 武器类型: " .. fn59() .. " | 背包工具数: " .. #fn33())
-print("  霸气/种族: " .. (_G.Hunt_AutoHaki and "武装色 " or "") .. (_G.Hunt_AutoKen and "见闻色 " or "") .. (_G.Hunt_AutoV3 and "V3 " or "") .. (_G.Hunt_AutoV4 and "V4" or "") .. " (全程开启)")
-print("  自瞄: " .. (_G.Hunt_SkillAim and "技能 " or "") .. (_G.Hunt_SoruAim and "瞬步" or "") .. " -> 只瞄锁定目标")
-print("  武器轮换: " .. (_G.Hunt_RotateWeapon and "技能放完自动换下一把" or "关"))
-print("  空服跳服: " .. (_G.Hunt_HopIfEmpty and "连续 " .. _G.Hunt_EmptyWait .. " 秒无可猎目标就跳" or "关"))
-print("  阵营: " .. _G.Hunt_Team .. (tbl17[_G.Hunt_Team] and " (换服后自动选)" or ""))
+print("  kiyo hub auto bounty loaded")
+print("  Config: " .. (not flag and "executor has no file support (cannot save)" or v and "loaded " .. str or "no save, using defaults") .. (_G.Hunt_AutoSave and " | auto save: ON" or " | auto save: OFF"))
+print("  Auto run (enable all): " .. (_G.Hunt_AutoRun and "ON" or "OFF"))
+print("  Auto reload after hop: " .. (_G.AutoExecute and "ON" or "OFF") .. (type(queueOnTeleport2) == "function" and " (queue_on_teleport available)" or " | executor has no queue_on_teleport"))
+print("  Level filter: " .. (_G.Hunt_UseLevel and ">= " .. _G.Hunt_MinLevel or "off"))
+print("  Join wait: starts hunting after " .. _G.Hunt_StartWait .. "s")
+print("  Filters: " .. (_G.Hunt_NoSafe and "exclude safe " or "") .. (_G.Hunt_NoArena and "exclude arena " or "") .. (_G.Hunt_NoKilledEnough and "exclude killed " .. _G.Hunt_KillHopCount .. "x " or "") .. "only PvP on (forced) " .. (_G.Hunt_NoMarineAlly and "exclude marine allies " or "") .. "| switch distance: " .. _G.Hunt_MaxDist .. "m")
+print("  Soru: CommE packet (towards locked target) every " .. _G.Hunt_SoruInterval .. "s")
+print("  Skills: " .. fn65() .. " | interval " .. _G.Hunt_SkillInterval .. "s")
+print("  Fly: " .. _G.Hunt_FlySpeed .. " | hop: every " .. _G.Hunt_HopInterval .. "s (ServerBrowser scan)" .. " | " .. (_G.Hunt_HopWaitCombat and "waits for fight to end (max " .. _G.Hunt_HopCombatWait .. "s)" or "hops immediately"))
+print("  Hop filters: region " .. _G.G_ServerRegion .. " | players " .. _G.G_HopPlayerRange .. " | bounty " .. _G.G_HopBountyRange .. " (" .. fn5(_G.G_HopMinBounty) .. " - " .. fn5(_G.G_HopMaxBounty) .. ")")
+print("  Auto equip: " .. (_G.Hunt_AutoEquip and "ON" or "OFF") .. " | weapon types: " .. fn59() .. " | backpack tools: " .. #fn33())
+print("  Haki/race: " .. (_G.Hunt_AutoHaki and "Buso " or "") .. (_G.Hunt_AutoKen and "Ken " or "") .. (_G.Hunt_AutoV3 and "V3 " or "") .. (_G.Hunt_AutoV4 and "V4" or "") .. " (always on)")
+print("  Aim: " .. (_G.Hunt_SkillAim and "skills " or "") .. (_G.Hunt_SoruAim and "soru" or "") .. " -> locked target only")
+print("  Weapon rotation: " .. (_G.Hunt_RotateWeapon and "switch after skills" or "off"))
+print("  Empty hop: " .. (_G.Hunt_HopIfEmpty and "hop after " .. _G.Hunt_EmptyWait .. "s with no target" or "off"))
+print("  Team: " .. fn37(_G.Hunt_Team) .. (tbl17[_G.Hunt_Team] and " (auto pick after hop)" or ""))
 local v6 = print
 local gRemoveLava = _G.G_RemoveLava or _G.G_WalkOnWater
 
 if gRemoveLava then
-	gRemoveLava = (_G.G_RemoveLava and "移除岩浆 " or "") .. (_G.G_WalkOnWater and "水上行走" or "")
+	gRemoveLava = (_G.G_RemoveLava and "remove lava " or "") .. (_G.G_WalkOnWater and "walk on water" or "")
 end
 
-v6("  环境: " .. (gRemoveLava or "关"))
-print("  杀戮光环: " .. (_G.G_FastAttack and "开 " .. _G.G_FastAttackMode or "关") .. " | 怪物: " .. (_G.G_AttackMobs and "打" or "不打") .. " | 玩家: " .. (_G.G_AttackPlayers and "打" or "不打") .. " | 减画质: " .. (_G.G_LowGraphics and "开" or "关"))
-print("  低血逃生: " .. (_G.Hunt_AutoFlee and "血量<" .. _G.Hunt_FleeHP .. "% 上飞 " .. _G.Hunt_FleeHeight .. " 米，恢复到 " .. _G.Hunt_FleeRecover .. "% 继续猎赏（超 " .. _G.Hunt_FleeMaxTime .. " 秒强制恢复）" or "关"))
+v6("  Environment: " .. (gRemoveLava or "off"))
+print("  Kill aura: " .. (_G.G_FastAttack and "ON " .. fn37(_G.G_FastAttackMode) or "OFF") .. " | mobs: " .. (_G.G_AttackMobs and "yes" or "no") .. " | players: " .. (_G.G_AttackPlayers and "yes" or "no") .. " | low graphics: " .. (_G.G_LowGraphics and "ON" or "OFF"))
+print("  Low HP escape: " .. (_G.Hunt_AutoFlee and "HP<" .. _G.Hunt_FleeHP .. "% fly " .. _G.Hunt_FleeHeight .. "m, resume at " .. _G.Hunt_FleeRecover .. "% (force resume after " .. _G.Hunt_FleeMaxTime .. "s)" or "off"))
+print("  Language: " .. _G.G_Language .. " (button in Settings)")
