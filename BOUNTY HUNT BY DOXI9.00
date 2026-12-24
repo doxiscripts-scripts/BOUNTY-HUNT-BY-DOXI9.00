@@ -6,11 +6,16 @@ local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
 local TeleportService = game:GetService("TeleportService")
+local CoreGui = game:GetService("CoreGui")
 local localPlayer = Players.LocalPlayer
 local currentCamera = Workspace.CurrentCamera
 local mouse = localPlayer:GetMouse()
 local str = "BF_AutoBounty_Config.json"
+
+local DEFAULT_BG = "rbxassetid://90103108021403"
+local BG_VERSION = "v1"
 
 local tbl = {
 	"Hunt_Auto",
@@ -63,6 +68,12 @@ local tbl = {
 	"Hunt_AutoSave",
 	"G_Language",
 	"G_LangVer",
+	"G_BgEnabled",
+	"G_BgImage",
+	"G_BgTransparency",
+	"G_BgOverlay",
+	"G_BgBlur",
+	"G_BgVersion",
 }
 
 local tbl2 = { "果实", "拳法", "剑", "枪" }
@@ -252,12 +263,25 @@ _G.G_FastAttackMode = "模式2(部分账号失效用)"
 _G.G_AttackMobs = true
 _G.G_AttackPlayers = true
 _G.G_Language = _G.G_Language or "English"
+_G.G_BgEnabled = true
+_G.G_BgImage = DEFAULT_BG
+_G.G_BgTransparency = 0.12
+_G.G_BgOverlay = 0.38
+_G.G_BgBlur = false
+_G.G_BgVersion = ""
 local v = fn4()
 
 -- force English once for people who had Chinese saved
 if _G.G_LangVer ~= 2 then
 	_G.G_LangVer = 2
 	_G.G_Language = "English"
+end
+
+-- force the baked background once
+if _G.G_BgVersion ~= BG_VERSION then
+	_G.G_BgVersion = BG_VERSION
+	_G.G_BgImage = DEFAULT_BG
+	_G.G_BgEnabled = true
 end
 
 _G.Hunt_AutoAttack = true
@@ -1155,6 +1179,14 @@ local tbl8 = {
 		["点一下切换"] = "click to switch",
 		["语言已切换为: "] = "Language switched to: ",
 		["重新执行脚本后面板文案生效"] = "panel text applies after you re-run the script",
+		["背景"] = "Background",
+		["启用背景"] = "Enable Background",
+		["图片 URL / ID"] = "Image URL / ID",
+		["图片透明度"] = "Image Transparency",
+		["背景变暗"] = "Darken Background",
+		["模糊"] = "Blur",
+		["重新加载背景"] = "Reload Background",
+		["移除背景"] = "Remove Background",
 	},
 	["Español"] = {
 		["猎赏"] = "Cazar recompensas",
@@ -1284,6 +1316,14 @@ local tbl8 = {
 		["点一下切换"] = "clic para cambiar",
 		["语言已切换为: "] = "Idioma cambiado a: ",
 		["重新执行脚本后面板文案生效"] = "el texto se aplica al volver a ejecutar el script",
+		["背景"] = "Fondo",
+		["启用背景"] = "Activar fondo",
+		["图片 URL / ID"] = "URL / ID de imagen",
+		["图片透明度"] = "Opacidad imagen",
+		["背景变暗"] = "Oscurecer fondo",
+		["模糊"] = "Desenfoque",
+		["重新加载背景"] = "Recargar fondo",
+		["移除背景"] = "Quitar fondo",
 	},
 }
 
@@ -1308,6 +1348,107 @@ local function fn38(arg)
 	end
 	return arg
 end
+
+-- ==================== FONDO ====================
+local Bg = { gui = nil, img = nil, overlay = nil, blur = nil }
+
+local function Bg_resolve(v5)
+	if not v5 or v5 == "" then
+		return nil
+	end
+	v5 = tostring(v5):gsub("%s", "")
+	if v5:match("^file:") then
+		local name2 = v5:gsub("^file:", "")
+		local ok2, asset = pcall(function()
+			return getcustomasset(name2)
+		end)
+		if ok2 and asset then
+			return asset
+		end
+		return nil
+	end
+	if v5:match("^rbxassetid://") or v5:match("^http") then
+		return v5
+	end
+	if v5:match("^%d+$") then
+		return "rbxassetid://" .. v5
+	end
+	return "rbxassetid://" .. v5
+end
+
+local function Bg_destroy()
+	if Bg.gui then
+		pcall(function()
+			Bg.gui:Destroy()
+		end)
+	end
+	if Bg.blur then
+		pcall(function()
+			Bg.blur:Destroy()
+		end)
+	end
+	Bg.gui, Bg.img, Bg.overlay, Bg.blur = nil, nil, nil, nil
+end
+
+local function Bg_apply()
+	Bg_destroy()
+	if not _G.G_BgEnabled then
+		return
+	end
+	local v5 = Bg_resolve(_G.G_BgImage)
+	if not v5 then
+		return
+	end
+	local parent = localPlayer:FindFirstChild("PlayerGui") or CoreGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "AutoBounty_Background"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 40
+	gui.Parent = parent
+	Bg.gui = gui
+
+	local img = Instance.new("ImageLabel")
+	img.Name = "Wallpaper"
+	img.Size = UDim2.new(1, 0, 1, 0)
+	img.BackgroundColor3 = Color3.fromRGB(10, 8, 10)
+	img.BorderSizePixel = 0
+	img.ScaleType = Enum.ScaleType.Crop
+	img.Image = v5
+	img.ImageTransparency = math.clamp(tonumber(_G.G_BgTransparency) or 0.12, 0, 1)
+	img.ZIndex = 1
+	img.Parent = gui
+	Bg.img = img
+
+	local overlay = Instance.new("Frame")
+	overlay.Name = "Overlay"
+	overlay.Size = UDim2.new(1, 0, 1, 0)
+	overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	overlay.BackgroundTransparency = 1 - math.clamp(tonumber(_G.G_BgOverlay) or 0.38, 0, 1)
+	overlay.BorderSizePixel = 0
+	overlay.ZIndex = 2
+	overlay.Parent = gui
+	Bg.overlay = overlay
+
+	if _G.G_BgBlur then
+		local blur = Instance.new("BlurEffect")
+		blur.Name = "AutoBountyBgBlur"
+		blur.Size = 14
+		blur.Parent = Lighting
+		Bg.blur = blur
+	end
+end
+
+if _G.G_BgEnabled then
+	task.defer(Bg_apply)
+end
+
+localPlayer.CharacterAdded:Connect(function()
+	task.wait(1)
+	if _G.G_BgEnabled then
+		pcall(Bg_apply)
+	end
+end)
 
 local v3 = nil
 print("[Bounty] Loading UI library WindUI (~1.3MB, please wait) ...")
@@ -1671,6 +1812,75 @@ if v3 then
 		Value = _G.Hunt_AutoStand,
 		Callback = function(huntAutoStand)
 			_G.Hunt_AutoStand = huntAutoStand
+		end,
+	})
+
+	v9:Section({ Title = fn37("背景") })
+
+	v9:Toggle({
+		Title = fn37("启用背景"),
+		Value = _G.G_BgEnabled,
+		Callback = function(gBgEnabled)
+			_G.G_BgEnabled = gBgEnabled
+			Bg_apply()
+		end,
+	})
+
+	pcall(function()
+		v9:Textbox({
+			Title = fn37("图片 URL / ID"),
+			Value = _G.G_BgImage or "",
+			Placeholder = "rbxassetid://123456789",
+			Callback = function(arg)
+				_G.G_BgImage = arg
+				Bg_apply()
+			end,
+		})
+	end)
+
+	v9:Slider({
+		Title = fn37("图片透明度"),
+		Value = { Min = 0, Max = 1, Default = 1 - (_G.G_BgTransparency or 0.12), Float = 0.05 },
+		Callback = function(arg)
+			_G.G_BgTransparency = 1 - arg
+			if Bg.img then
+				Bg.img.ImageTransparency = _G.G_BgTransparency
+			end
+		end,
+	})
+
+	v9:Slider({
+		Title = fn37("背景变暗"),
+		Value = { Min = 0, Max = 1, Default = _G.G_BgOverlay or 0.38, Float = 0.05 },
+		Callback = function(arg)
+			_G.G_BgOverlay = arg
+			if Bg.overlay then
+				Bg.overlay.BackgroundTransparency = 1 - arg
+			end
+		end,
+	})
+
+	v9:Toggle({
+		Title = fn37("模糊"),
+		Value = _G.G_BgBlur,
+		Callback = function(gBgBlur)
+			_G.G_BgBlur = gBgBlur
+			Bg_apply()
+		end,
+	})
+
+	v9:Button({
+		Title = fn37("重新加载背景"),
+		Callback = function()
+			Bg_apply()
+		end,
+	})
+
+	v9:Button({
+		Title = fn37("移除背景"),
+		Callback = function()
+			_G.G_BgEnabled = false
+			Bg_apply()
 		end,
 	})
 
@@ -3954,3 +4164,4 @@ v6("  Environment: " .. (gRemoveLava or "off"))
 print("  Kill aura: " .. (_G.G_FastAttack and "ON " .. fn37(_G.G_FastAttackMode) or "OFF") .. " | mobs: " .. (_G.G_AttackMobs and "yes" or "no") .. " | players: " .. (_G.G_AttackPlayers and "yes" or "no") .. " | low graphics: " .. (_G.G_LowGraphics and "ON" or "OFF"))
 print("  Low HP escape: " .. (_G.Hunt_AutoFlee and "HP<" .. _G.Hunt_FleeHP .. "% fly " .. _G.Hunt_FleeHeight .. "m, resume at " .. _G.Hunt_FleeRecover .. "% (force resume after " .. _G.Hunt_FleeMaxTime .. "s)" or "off"))
 print("  Language: " .. _G.G_Language .. " (button in Settings)")
+print("  Background: " .. (_G.G_BgEnabled and _G.G_BgImage or "off") .. " (Environment tab)")
