@@ -1,5 +1,5 @@
 --  Deobf by rkiszox on discord
---  auto bounty | EN / ES | fondo horneado
+--  auto bounty | EN / ES | fondo horneado (v3 fix)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,7 +15,7 @@ local str = "BF_AutoBounty_Config.json"
 
 -- ===== FONDO POR DEFECTO (baked) =====
 local DEFAULT_BG = "rbxassetid://90103108021403"
-local BG_VERSION = "v2"
+local BG_VERSION = "v3"
 
 local tbl = {
 	"Hunt_Auto",
@@ -234,7 +234,6 @@ local tbl8 = {
 		["存档不可用"] = "config unavailable",
 		["已死亡"] = "died",
 		["已离开"] = "left",
-		["猎赏"] = "Bounty Hunt",
 		["正在加载界面库 WindUI (约 1.3MB，请稍等) ..."] = "Loading WindUI (about 1.3MB, please wait) ...",
 		["界面库加载成功 (第 "] = "UI library loaded (source ",
 		[" 个源)"] = ")",
@@ -338,7 +337,6 @@ local tbl8 = {
 		["当前没有待跳服 -> 从天上下来继续猎赏"] = "No pending hop -> coming down and hunting",
 		["服务器里没有可猎目标（没开战斗模式/全被过滤），开始计时 "] = "No huntable target (no PvP / all filtered), timer started ",
 		["空服判定到期，已等战斗结束 "] = "Empty timer expired, waited ",
-		[" 秒仍未结束 -> 直接跳服"] = "s for fight end, still going -> hopping anyway",
 		["持续 "] = "For ",
 		[" 秒没有可猎目标 -> 切换服务器"] = "s with no target -> switching server",
 		["空服判定到期，但战斗还没结束 -> 打完再跳，最多等 "] = "Empty timer expired but fight is on -> waiting up to ",
@@ -598,7 +596,6 @@ local tbl8 = {
 		["当前没有待跳服 -> 从天上下来继续猎赏"] = "Sin cambio pendiente -> bajo y sigo cazando",
 		["服务器里没有可猎目标（没开战斗模式/全被过滤），开始计时 "] = "Sin objetivo cazable (sin PvP / filtrados), temporizador ",
 		["空服判定到期，已等战斗结束 "] = "Tiempo de vacío cumplido, esperados ",
-		[" 秒仍未结束 -> 直接跳服"] = "s y sigue la pelea -> cambio igual",
 		["持续 "] = "Durante ",
 		[" 秒没有可猎目标 -> 切换服务器"] = "s sin objetivo -> cambio de servidor",
 		["空服判定到期，但战斗还没结束 -> 打完再跳，最多等 "] = "Tiempo de vacío cumplido pero hay pelea -> espero hasta ",
@@ -811,7 +808,7 @@ _G.Hunt_RotateIndex = 1
 
 _G.BgEnabled = true
 _G.BgImage = DEFAULT_BG
-_G.BgTransparency = 0.2
+_G.BgTransparency = 0.35
 _G.BgVersion = BG_VERSION
 
 pcall(function()
@@ -839,11 +836,13 @@ end
 if (_G.BgVersion or "") ~= BG_VERSION then
 	_G.BgEnabled = true
 	_G.BgImage = DEFAULT_BG
-	_G.BgTransparency = 0.2
+	_G.BgTransparency = 0.35
 	_G.BgVersion = BG_VERSION
 end
 
 -- ===== FONDO =====
+local DEFAULT_TRANS = 0.35
+
 local function Bg_resolve(arg)
 	if type(arg) ~= "string" or arg == "" then
 		return nil
@@ -858,77 +857,123 @@ end
 
 local Bg_gui = nil
 local Bg_img = nil
+local Bg_loading = false
 
-local function Bg_apply()
-	pcall(function()
-		if not Bg_gui or not Bg_gui.Parent then
-			Bg_gui = Instance.new("ScreenGui")
-			Bg_gui.Name = "AutoBounty_Background"
-			Bg_gui.ResetOnSpawn = false
-			Bg_gui.IgnoreGuiInset = true
-			Bg_gui.DisplayOrder = -1
-			Bg_gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-			Bg_gui.Parent = localPlayer:WaitForChild("PlayerGui")
+local function Bg_build()
+	local playerGui = localPlayer:FindFirstChild("PlayerGui")
+	if not playerGui then
+		return
+	end
 
-			Bg_img = Instance.new("ImageLabel")
-			Bg_img.Name = "Bg"
-			Bg_img.AnchorPoint = Vector2.new(0.5, 0.5)
-			Bg_img.Position = UDim2.fromScale(0.5, 0.5)
-			Bg_img.Size = UDim2.fromScale(1, 1)
-			Bg_img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-			Bg_img.BorderSizePixel = 0
-			Bg_img.ScaleType = Enum.ScaleType.Crop
-			Bg_img.ZIndex = 1
-			Bg_img.Parent = Bg_gui
-		end
+	if Bg_gui and Bg_gui.Parent == playerGui then
+		return
+	end
 
-		Bg_gui.Enabled = _G.BgEnabled == true
+	Bg_gui = Instance.new("ScreenGui")
+	Bg_gui.Name = "AutoBounty_Background"
+	Bg_gui.ResetOnSpawn = false
+	Bg_gui.IgnoreGuiInset = true
+	Bg_gui.DisplayOrder = 0
+	Bg_gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	Bg_gui.Enabled = false
+	Bg_gui.Parent = playerGui
 
-		local src = Bg_resolve(_G.BgImage)
-
-		if src then
-			Bg_img.Image = src
-		end
-
-		Bg_img.Transparency = _G.BgTransparency or 0.2
-	end)
+	Bg_img = Instance.new("ImageLabel")
+	Bg_img.Name = "Bg"
+	Bg_img.AnchorPoint = Vector2.new(0.5, 0.5)
+	Bg_img.Position = UDim2.fromScale(0.5, 0.5)
+	Bg_img.Size = UDim2.fromScale(1, 1)
+	Bg_img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	Bg_img.BackgroundTransparency = 1
+	Bg_img.BorderSizePixel = 0
+	Bg_img.ScaleType = Enum.ScaleType.Crop
+	Bg_img.ZIndex = 1
+	Bg_img.ImageTransparency = _G.BgTransparency or DEFAULT_TRANS
+	Bg_img.Parent = Bg_gui
 end
 
 local function Bg_order()
+	local playerGui = localPlayer:FindFirstChild("PlayerGui")
+	if not playerGui or not Bg_gui then
+		return
+	end
+
+	for _, d in ipairs(playerGui:GetChildren()) do
+		if d:IsA("ScreenGui") and d ~= Bg_gui and d.DisplayOrder < 10 then
+			d.DisplayOrder = 10
+		end
+	end
+
+	Bg_gui.DisplayOrder = 0
+end
+
+local function Bg_apply()
 	pcall(function()
-		local playerGui = localPlayer:FindFirstChild("PlayerGui")
-		if not playerGui or not Bg_gui then
+		Bg_build()
+		if not Bg_img or not Bg_gui then
 			return
 		end
 
-		local max = 0
-
-		for _, d in ipairs(playerGui:GetChildren()) do
-			if d:IsA("ScreenGui") and d ~= Bg_gui and d.DisplayOrder > max then
-				max = d.DisplayOrder
-			end
+		Bg_gui.Enabled = _G.BgEnabled == true
+		if not Bg_gui.Enabled then
+			return
 		end
 
-		Bg_gui.DisplayOrder = math.max(max - 1, -1)
+		local src = Bg_resolve(_G.BgImage)
+		if not src then
+			return
+		end
+
+		if Bg_img.Image ~= src then
+			Bg_img.Image = src
+		end
+
+		Bg_img.ImageTransparency = _G.BgTransparency or DEFAULT_TRANS
+
+		if not Bg_loading then
+			Bg_loading = true
+
+			task.delay(2.5, function()
+				Bg_loading = false
+
+				pcall(function()
+					if Bg_img and Bg_gui and Bg_gui.Enabled and not Bg_img.IsLoaded then
+						Bg_gui.Enabled = false
+						_G.BgEnabled = false
+						pw("背景图加载失败，已自动关闭背景")
+					end
+				end)
+			end)
+		end
 	end)
+
+	Bg_order()
 end
 
 local function Bg_tint()
 	pcall(function()
 		local playerGui = localPlayer:FindFirstChild("PlayerGui")
-		if not playerGui then
+		if not playerGui or not Bg_gui or not Bg_gui.Enabled then
 			return
 		end
 
 		for _, d in ipairs(playerGui:GetDescendants()) do
 			if d:IsA("Frame") and math.abs(d.AbsoluteSize.X - 460) < 3 and math.abs(d.AbsoluteSize.Y - 400) < 3 then
-				d.BackgroundTransparency = 0.35
+				d.BackgroundTransparency = 0.25
 			end
 		end
 	end)
 end
 
 Bg_apply()
+
+task.spawn(function()
+	while task.wait(2) do
+		if _G.BgEnabled then
+			Bg_apply()
+		end
+	end
+end)
 
 _G.Hunt_AutoAttack = true
 local v2 = fn2()
@@ -1741,7 +1786,7 @@ if v3 then
 	})
 
 	Bg_order()
-	task.delay(0.6, Bg_tint)
+	task.delay(0.8, Bg_tint)
 
 	local v5 = v4:Tab({ Title = fn37("猎赏"), Icon = "crosshair" })
 	local v6 = v4:Tab({ Title = fn37("战斗"), Icon = "sword" })
@@ -2405,7 +2450,6 @@ if v3 then
 		Callback = function(bgEnabled)
 			_G.BgEnabled = bgEnabled
 			Bg_apply()
-			Bg_order()
 		end,
 	})
 
@@ -2423,9 +2467,9 @@ if v3 then
 		Callback = function()
 			_G.BgEnabled = true
 			_G.BgImage = DEFAULT_BG
-			_G.BgTransparency = 0.2
+			_G.BgTransparency = 0.35
 			Bg_apply()
-			Bg_order()
+			Bg_tint()
 		end,
 	})
 
